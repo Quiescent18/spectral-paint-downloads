@@ -1,0 +1,37 @@
+name: Publish Spectral Paint 1.0.10
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: ${{ github.event.head_commit.message == 'Publish Spectral Paint 1.0.10 Windows release' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate four-item package and publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="assets/SpectralPaint-1.0.10-Windows-x64.zip"
+          test -s "$archive"
+          unzip -tq "$archive"
+          unzip -Z1 "$archive" > contents.txt
+          python3 - <<'PY'
+          import zipfile
+          p='assets/SpectralPaint-1.0.10-Windows-x64.zip'
+          with zipfile.ZipFile(p) as z:
+              roots={name.split('/')[0] for name in z.namelist()}
+              expected={'Spectral Paint.exe','Spectral Paint.vst3','SpectralPaint-1.0.10-Users-Manual.pdf','README.txt'}
+              assert roots==expected, f'Unexpected archive roots: {roots}'
+              assert z.testzip() is None
+          PY
+          unzip -p "$archive" 'SpectralPaint-1.0.10-Users-Manual.pdf' > SpectralPaint-1.0.10-Users-Manual.pdf
+          sha256sum "$archive"
+          gh release create v1.0.10 "$archive" SpectralPaint-1.0.10-Users-Manual.pdf \
+            --title "Spectral Paint 1.0.10 - Keyboard Navigation" \
+            --target main \
+            --notes "Windows x64 standalone application and ARA-enabled VST3. New: Tab cycles individual spectral selections from the displayed playhead; Left/Right arrows pan the timeline. Includes the linked-region resizing improvement. The download ZIP contains only the Windows EXE, complete VST3 folder, illustrated manual, and README. Existing ARA and VST3 identity preserved."
