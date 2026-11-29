@@ -20,7 +20,7 @@ jobs:
           # Reconstruct the validated binary from manageable base64 parts
           # staged into the release commit by the packaging workflow.
           cat assets/release-1.0.10/part-*.txt | base64 -d > "$archive"
-          expected="$(tr -d '\\r\\n ' < assets/release-1.0.10/SHA256.txt)"
+          expected="$(head -n 1 assets/release-1.0.10/SHA256.txt | awk '{print $1}')"
           echo "$expected  $archive" | sha256sum --check
           test -s "$archive"
           unzip -tq "$archive"
