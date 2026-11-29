@@ -17,6 +17,11 @@ jobs:
         run: |
           set -euo pipefail
           archive="assets/SpectralPaint-1.0.10-Windows-x64.zip"
+          # Reconstruct the validated binary from manageable base64 parts
+          # staged into the release commit by the packaging workflow.
+          cat assets/release-1.0.10/part-*.txt | base64 -d > "$archive"
+          expected="$(tr -d '\\r\\n ' < assets/release-1.0.10/SHA256.txt)"
+          echo "$expected  $archive" | sha256sum --check
           test -s "$archive"
           unzip -tq "$archive"
           unzip -Z1 "$archive" > contents.txt
